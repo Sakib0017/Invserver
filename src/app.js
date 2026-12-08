@@ -16,7 +16,26 @@ const reportRoutes = require('./routes/reports');
 const seedRoutes = require('./routes/seed');
 
 const app = express();
+const allowedOrigins = [
+  "https://inventoryrepol.vercel.app",
+  "http://localhost:5173",
+  "http://localhost:3000",
+];
 
+const corsOptions = {
+  origin: (origin, cb) => {
+    if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
+    return cb(new Error("Not allowed by CORS"));
+  },
+  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  credentials: true,
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions)); // answer preflight explicitly
+
+app.use(express.json());
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
 

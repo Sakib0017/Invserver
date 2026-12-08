@@ -41,11 +41,28 @@ app.use((req, _res, next) => {
 
 const api = express.Router();
 
+api.get('/', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'ICT Asset Inventory API',
+    version: '1.0.0',
+    endpoints: {
+      health: 'GET /api/health',
+      login: 'POST /api/auth/login',
+      requisitions: 'GET /api/requisitions',
+      assets: 'GET /api/assets',
+      reports: 'GET /api/reports/summary',
+    },
+    time: new Date().toISOString(),
+  });
+});
+
 api.get('/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'ICT Asset Inventory API',
     environment: config.nodeEnv,
+    database: config.mongoUri ? 'configured' : 'missing',
     time: new Date().toISOString(),
   });
 });

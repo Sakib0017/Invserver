@@ -1,8 +1,10 @@
 # ICT Inventory API (server)
 
 Standalone Express + MongoDB API for the ICT Asset Inventory & Service Desk.
-This folder is **its own Vercel project**. The React client lives one level up in
-`../client` and is deployed separately.
+This folder is **its own Vercel project** (Git repo `Sakib0017/Invserver`). The
+React client lives in `../invclient` and is deployed separately.
+
+See `../VERCEL_DEPLOY.md` for the complete two-project deployment walkthrough.
 
 ## Local development
 
@@ -13,13 +15,13 @@ npm run seed                # optional: reset and load demo data
 npm run dev                 # http://localhost:5000/api
 ```
 
-Or, if the original monorepo layout is still present, run it from the repository
-root with `npm run dev:server` / `npm run seed`.
+`npm run seed` needs `MONGODB_ATLAS_URL`. The API itself also loads a `.env`
+from the repository root as a fallback.
 
 ## Files Vercel uses
 
 ```text
-server/
+Invserver/
 ├── api/
 │   ├── index.js          # serverless function for /api
 │   └── [...path].js      # serverless function for /api/*
@@ -31,7 +33,7 @@ server/
 └── package.json
 ```
 
-The `public/` folder is **required**. Without it Vercel fails with:
+The `public/` folder is required. Without it Vercel fails with:
 
 ```text
 Error: No Output Directory named "public" found after the Build completed.
@@ -39,42 +41,56 @@ Error: No Output Directory named "public" found after the Build completed.
 
 `public/index.html` is a small landing page; the real API lives under `/api`.
 
-## Deploy to Vercel (API project)
+## Deploy to Vercel
 
 ### Dashboard
 
-1. Push the repository to GitHub/GitLab/Bitbucket.
-2. In Vercel choose **Add New → Project** and import the repository.
-3. **Root Directory**:
-   - If the Vercel project is connected to the **repository root** (monorepo): `server`.
-   - If this `server/` folder is its **own Git repository** (e.g. `Invserver`): leave Root Directory **empty**.
+1. Push this folder to its GitHub repository.
+2. In Vercel choose **Add New → Project** and import `Sakib0017/Invserver`.
+3. **Root Directory:** leave **empty** — the repository root is this folder.
 4. Framework preset: **Other**.
 5. Build Command: **leave empty**.
-6. Output Directory: **leave empty** (or `public`; `vercel.json` also sets it).
+6. Output Directory: **leave empty** (or `public`; `vercel.json` sets it).
 7. Install Command: default (`npm install`).
 8. Add environment variables:
 
-   | Name | Value |
-   | --- | --- |
-   | `MONGODB_ATLAS_URL` | Your Atlas connection string |
-   | `JWT_SECRET` | A long random secret |
-   | `JWT_EXPIRES_IN` | `7d` (optional) |
-   | `SEED_KEY` | A private seeding key (recommended) |
-   | `NODE_ENV` | `production` |
-   | `CLIENT_URL` | `https://your-client-project.vercel.app` (optional) |
+   | Name | Required | Value |
+   | --- | --- | --- |
+   | `MONGODB_ATLAS_URL` | Yes | Atlas connection string |
+   | `JWT_SECRET` | Yes | A long random secret |
+   | `JWT_EXPIRES_IN` | No | `7d` |
+   | `SEED_KEY` | Yes for seeding | A private seeding key |
+   | `CLIENT_URL` | No | `https://your-client.vercel.app` |
 
-9. Deploy. The deployment URL should show the API landing page.
-10. Verify: `https://your-api.vercel.app/api/health`.
+   Also allow Vercel in MongoDB Atlas → **Network Access**
+   (`0.0.0.0/0` for a demo).
 
-### CLI (recommended if you deploy only the server)
+9. Deploy, then open `https://your-api.vercel.app/api/health`.
+
+The health check reports which configuration is present:
+
+```json
+{
+  "ok": true,
+  "database": "configured",
+  "jwtSecret": "configured",
+  "seeding": "enabled"
+}
+```
+
+In production, missing `JWT_SECRET` makes sign-in return **503** with a clear
+message, and missing `SEED_KEY` disables `/api/seed` (**403**). This prevents
+the demo secrets from being used on a public deployment.
+
+### CLI
 
 ```bash
-cd server
-vercel
+cd Invserver
+vercel login
 vercel --prod
 ```
 
-Run the command **inside `server/`**, not in the repository root.
+Run the command inside `Invserver/`.
 
 ### Seed the database
 
@@ -85,39 +101,42 @@ curl -X POST https://your-api.vercel.app/api/seed \
   -d "{\"reset\":true}"
 ```
 
+Demo logins created by the seed:
+
+- Admin — `admin@ictinv.com` / `Admin@123`
+- Technician — `tech@ictinv.com` / `Tech@123`
+- Employee — `employee@ictinv.com` / `Emp@123`
+
 Then set the client project's `VITE_API_URL` to
 `https://your-api.vercel.app/api` and redeploy the client.
 
 ## Troubleshooting
 
 ### `No Output Directory named "public" found`
-The `server/public/` folder must exist in the uploaded project. This repo
-contains `server/public/index.html`, so also make sure your `.vercelignore`
-does **not** exclude `public/`.
+The `public/` folder must exist and be uploaded. This repo contains
+`public/index.html`, so also make sure `.vercelignore` does not exclude
+`public/`.
 
-Also confirm the **Root Directory** setting. If this folder is already its own
-Git repository (`Invserver`), the Root Directory must stay **empty**. If you are
-deploying the original monorepo, set it to `server`. If you deploy the repository
-root by mistake, Vercel looks for the client's output and this error appears.
+Check the **Root Directory** setting. If this folder is already its own Git
+repository, the Root Directory must stay **empty**. If you deploy the parent
+workspace by mistake, Vercel looks for the client's output and this error
+appears.
 
 ### Deployment shows `404: NOT_FOUND`
-- If `/` is 404: the `public/` folder was not uploaded or the output directory
-  is wrong.
-- If `/api/health` is 404: the project is not using the right root directory, or
-  the `api/` folder was excluded. Functions must be at
-  `<root>/api/index.js` and `<root>/api/[...path].js`.
-- If Vercel reports **The specified Root Directory "server" does not exist**, the
-  repository is already the `server` folder (its own repo). Clear the Root
-  Directory field in Vercel so it is empty.
+- If `/` is 404: `public/` was not uploaded or the output directory is wrong.
+- If `/api/health` is 404: the root directory is wrong, or the `api/` folder was
+  excluded. Functions must be at `<root>/api/index.js` and
+  `<root>/api/[...path].js`.
+- If Vercel reports **The specified Root Directory "server" does not exist**,
+  the repository is already this folder. Clear the Root Directory field.
 
 ### `FUNCTION_INVOCATION_FAILED` or 500 responses
 1. Open the deployment logs in Vercel.
-2. Check that `MONGODB_ATLAS_URL` and `JWT_SECRET` exist under
-   **Settings → Environment Variables** for Production (and Preview).
-3. In MongoDB Atlas, allow Vercel's connections under **Network Access**
-   (`0.0.0.0/0` for a demo).
+2. Check `MONGODB_ATLAS_URL` and `JWT_SECRET` under
+   **Settings → Environment Variables** for Production.
+3. In MongoDB Atlas, allow Vercel's connections under **Network Access**.
 4. `/api/health` works without the database, so use it to confirm the function
-   itself is running. It reports `database: "configured" | "missing"`.
+   itself is running.
 
 ### `Cannot find module '../src/app'`
 The uploaded root is wrong. `api/index.js` and `api/[...path].js` must keep
@@ -125,4 +144,4 @@ their relative location: `<root>/api/` next to `<root>/src/`.
 
 ### `EADDRINUSE` (local only)
 Vercel does not run `app.listen`. Locally, stop the old process or change
-`PORT` in `server/.env`.
+`PORT` in `.env`.

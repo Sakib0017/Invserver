@@ -5,7 +5,7 @@
   "description": "ICT Asset Inventory & Service Desk API (Express + MongoDB) - deployable on Vercel",
   "main": "server.js",
   "engines": {
-    "node": ">=18"
+    "node": "22.x"
   },
   "scripts": {
     "dev": "node --watch --watch-path=src --watch-path=server.js server.js",

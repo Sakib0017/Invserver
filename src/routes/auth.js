@@ -27,6 +27,13 @@ router.post(
   '/login',
   loginLimiter,
   asyncHandler(async (req, res) => {
+    if (config.isProduction && !process.env.JWT_SECRET) {
+      throw httpError(
+        503,
+        'Authentication is not configured. Set JWT_SECRET in Vercel environment variables and redeploy.'
+      );
+    }
+
     const { email, password } = req.body || {};
     if (!email || !password) {
       throw httpError(400, 'Email and password are required.');

@@ -5,6 +5,13 @@ const { httpError } = require('../utils/httpError');
 
 async function protect(req, res, next) {
   try {
+    if (config.isProduction && !process.env.JWT_SECRET) {
+      throw httpError(
+        503,
+        'Authentication is not configured. Set JWT_SECRET in Vercel environment variables and redeploy.'
+      );
+    }
+
     const header = req.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7) : null;
     if (!token) throw httpError(401, 'Authentication required. Please sign in.');

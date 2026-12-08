@@ -63,6 +63,8 @@ api.get('/health', (_req, res) => {
     service: 'ICT Asset Inventory API',
     environment: config.nodeEnv,
     database: config.mongoUri ? 'configured' : 'missing',
+    jwtSecret: process.env.JWT_SECRET ? 'configured' : 'default',
+    seeding: config.seedKey ? 'enabled' : 'disabled',
     time: new Date().toISOString(),
   });
 });

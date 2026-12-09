@@ -1,12 +1,15 @@
 const path = require('path');
 const dotenv = require('dotenv');
 
-// The standalone API project keeps its own server/.env. The repository-root
-// .env is also loaded as a fallback so existing local monorepo setups keep
-// working. dotenv never overrides values that are already set, so server/.env
-// takes priority.
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+// On Vercel, environment variables are injected by the platform. A stale .env
+// file must never override them, so dotenv is skipped there entirely.
+if (!process.env.VERCEL) {
+  // Local development: load Invserver/.env, then a repository-root .env as a
+  // fallback. dotenv never overrides values that are already set, so the
+  // folder-local file wins.
+  dotenv.config({ path: path.resolve(__dirname, '../.env') });
+  dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+}
 
 const nodeEnv = process.env.NODE_ENV || 'development';
 // Vercel always runs deployed functions with NODE_ENV=production, but keep the
@@ -24,7 +27,7 @@ const config = {
     '',
   jwtSecret: process.env.JWT_SECRET || 'ict-inventory-dev-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: (process.env.CLIENT_URL || 'http://localhost:5173').replace(/\/+$/, ''),
   // The default demo key is only allowed outside production. On a deployed
   // environment seeding stays disabled until SEED_KEY is set explicitly.
   seedKey: process.env.SEED_KEY || (isProduction ? '' : 'seed-ict-inventory'),

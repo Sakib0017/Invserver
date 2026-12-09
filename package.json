@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "node --watch --watch-path=src --watch-path=server.js server.js",
     "start": "node server.js",
-    "seed": "node scripts/seed.js"
+    "seed": "node scripts/seed.js",
+    "vercel-build": "node -e \"process.stdout.write('API ready\\n')\""
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

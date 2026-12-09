@@ -1,16 +1,22 @@
 const app = require('./src/app');
 const config = require('./src/config');
-const cors = require("cors");
-app.use(cors({
-  origin: ["https://inventoryrepol.vercel.app", "http://localhost:5173"],
-  credentials: true,
-  methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-}));
-app.options("*", cors()); 
-// Vercel's zero-configuration Express support expects this file to export the
-// app. Exporting it also makes `require('./server')` safe in serverless mode.
-module.exports = app;
-if (require.main === module) {
-  app.listen(process.env.PORT || 5000, () => console.log("API running"));
-}
+const { connectDB } = require('./src/db');
 
+// Vercel imports this file and calls the exported app as a request handler, so
+// no listener is started there. Locally `npm run dev` / `npm start` boots a
+// normal long-running server on PORT (default 5000).
+module.exports = app;
+
+if (require.main === module) {
+  (async () => {
+    try {
+      await connectDB();
+      console.log('[DB] connected');
+    } catch (err) {
+      console.error('[DB] initial connection failed:', err.message);
+    }
+    app.listen(config.port, () => {
+      console.log(`[API] listening on http://localhost:${config.port}/api`);
+    });
+  })();
+}
